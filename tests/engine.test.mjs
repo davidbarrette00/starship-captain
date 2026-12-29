@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as E from '../js/engine.js';
+import * as D from '../js/data.js';
+import { EVENTS, describe, choose } from '../js/events.js';
+import { play } from '../tools/bot.mjs';
+const run = (S, sec) => { for (let i = 0; i < sec * 10 && !S.over; i++) { if (S.event) choose(S, 0); E.step(S); S.fx.length = 0; } };
+const quiet = o => { const S = E.newGame({ seed: 7, ...o }); S.nextInc = 1e9; return S; };
+
+test('every hull starts with working rooms, enough power and beds', () => { for (const hull in D.HULLS) { const S = quiet({ hull }), p = E.power(S); assert.ok(p.want <= p.have, hull); assert.ok(E.beds(S) >= S.crew.length); for (const c of E.cells(S)) assert.ok(E.route(S, E.roomsOf(S, 'bridge')[0], c.i)); } });
+test('maps always lead to the gate and hold a station', () => { for (let seed = 0; seed < 300; seed++) { const { nodes } = E.newGame({ seed }).map; for (const n of nodes) { if (n.type !== 'gate') assert.ok(n.to.length); if (n.l) assert.ok(nodes.some(m => m.to.includes(n.id))); } assert.ok(nodes.some(n => n.type === 'station')); } });
+test('a crew left alone feeds itself, sleeps and stays well', () => { const S = quiet(); S.res.food = 60; run(S, 24 * 4 * E.HOUR); assert.equal(S.crew.length, 3); for (const c of S.crew) { assert.ok(c.food > 15 && c.rest > 5, JSON.stringify([c.food, c.rest])); assert.ok(E.hp(c) > 90); } });
+test('fire and breaches get dealt with', () => { const S = quiet(); S.ship.cells[6].fire = 30; S.ship.cells[8].breach = 100; run(S, 60); assert.equal(S.ship.cells[6].fire, 0); assert.equal(S.ship.cells[8].breach, 0); assert.ok(S.ship.cells[8].air > 50); });
+test('a downed crewmate is carried to a bed and treated', () => { const S = quiet(), c = S.crew[2]; E.injure(S, c, 'Gunshot', 200, { bleed: 1 }); assert.ok(c.down); run(S, 45); assert.ok(S.crew.includes(c)); assert.ok(c.bed || !c.down); assert.ok(c.inj.every(i => i.q)); });
+test('no air is deadly', () => { const S = quiet(); for (const c of S.ship.cells) if (c) c.on = c.m !== 'life'; S.ship.cells.forEach(c => { if (c) c.air = 0; }); run(S, 120); assert.ok(S.over); });
+test('orders hold and can be released', () => { const S = quiet(), c = S.crew[0]; assert.ok(E.assign(S, c, 9)); run(S, 15); assert.equal(E.cellOf(c), 9); assert.equal(c.order, 9); E.release(c); assert.equal(c.order, null); });
+test('losing the captain passes the chair on; losing everyone ends it', () => { const S = quiet(); E.die(S, S.crew[0]); assert.equal(S.crew.filter(c => c.cap).length, 1); E.die(S, S.crew[0]); E.die(S, S.crew[0]); assert.equal(S.over.how, 'lost'); });
+test('venting kills boarders', () => { const S = quiet(); E.startBattle(S, 'scout'); S.foes.push({ id: 99, hp: 40, max: 40, pow: 0, x: 2.5, y: 1.5, path: [], cd: 1e9, look: { skin: 0, hair: 0, style: 0 } }); S.crew.forEach(c => { c.prio.fight = 0; }); for (let i = 0; i < 4; i++) { S.cds.vent = 0; E.order(S, 'vent', 5); run(S, 6); } assert.equal(S.foes.length, 0); });
+test('building obeys cost, limits and battle', () => { const S = quiet(); assert.ok(!E.build(S, 5, 'bridge')); S.res.scrap = 0; assert.ok(!E.build(S, 5, 'lounge')); S.res.scrap = 200; assert.ok(E.build(S, 5, 'lounge')); assert.ok(!E.scrapRoom(S, E.roomsOf(S, 'reactor')[0])); assert.ok(E.extend(S, 13)); assert.ok(!E.extend(S, 0 + 99)); E.startBattle(S, 'scout'); assert.ok(!E.upgrade(S, 1)); });
+test('every choice of every event resolves', () => { for (const id in EVENTS) for (let n = 0; n < 4; n++) for (let seed = 1; seed < 8; seed++) { const S = quiet({ seed }); Object.assign(S.res, { scrap: 200, food: 50 }); if (id === 'surrender' || id === 'won') E.startBattle(S); const c = E.makeCrew(S), [a, b] = S.crew; if (id === 'won') { S.enemy = null; S.mode = 'orbit'; }
+  S.event = { id, d: { c, name: 'X', g: { scrap: 1 }, boss: 0, room: 'x', n: 1, a: a.name, b: b.name, ia: a.id, ib: b.id } }; const d = describe(S); assert.ok(d.title && d.text); assert.doesNotMatch(d.text, /undefined|NaN/); if (!d.choices[n]) continue; choose(S, n); if (S.event) { assert.doesNotMatch(describe(S).text, /undefined|NaN/); choose(S, 0); } run(S, 5); for (const k in S.res) assert.ok(S.res[k] >= 0); } });
+test('saves survive a round trip mid-battle', () => { const S = quiet(); E.startBattle(S, 'corsair'); run(S, 9); const T = E.load(E.save(S)); run(S, 20); run(T, 20); assert.equal(T.ship.hull, S.ship.hull); assert.equal(T.t, S.t); });
+test('whole voyages finish with sane numbers', () => { let won = 0; for (let i = 0; i < 12; i++) { const S = play({ seed: i * 991 + 3, level: 'calm' }); assert.ok(S.over, 'stuck'); won += S.over.how === 'won'; for (const v of Object.values(S.res)) assert.ok(Number.isFinite(v) && v >= 0); } assert.ok(won > 2, 'calm is winnable'); });

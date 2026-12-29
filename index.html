@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starship Captain</title>
+<meta name="claude:search" content="A spaceship crew survival game for phones, in the spirit of RimWorld and FTL. You are the captain: design a ship room by room, choose a crew with their own skills, moods and friendships, keep them fed and alive, and fight pirates and boarders across three sectors to reach Haven. Illustrated cutaway ship, real time with pause, plays offline.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Build a ship, look after its crew, and fight your way to Haven.">
+<meta name="theme-color" content="#1c1836">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Starship">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="Your ship. Tap a room or a crew member."></canvas>
+  <section id="title" hidden><h1>Starship Captain</h1><nav id="menu"></nav></section>
+  <section id="game" hidden>
+    <header id="top"></header>
+    <div id="foebar" hidden></div>
+    <div id="feed" role="status"></div>
+    <div id="hint" hidden></div>
+    <footer id="dock"></footer>
+  </section>
+  <section id="setup" hidden></section>
+  <div id="sheet" hidden></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
