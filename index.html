@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Starship Captain</title>
-<meta name="claude:search" content="A fast space combat game for phones. Build a starship by fitting guns and supports into compartments, where neighbouring parts boost each other, then fight real-time battles: tap a gun the moment it charges for a perfect shot, tap a lane as a shot lands to parry it, and combine heat, frost, static and blast to set off reactions. Roguelike runs through three sectors. Illustrated cutaway ships, plays offline.">
+<meta name="claude:search" content="A spaceship building game for phones. Design a starship compartment by compartment on a grid, then fly it into turn-based battles where every hit lands on a real compartment: lose the ammo store and cannons fall silent, lose the power station and lasers and shields go dark. Test hits before launch, tap when shots flash for bonus damage or a block, and refit between battles. Illustrated cutaway ships, plays offline.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="description" content="Build a starship and win fast space battles with quick hands.">
+<meta name="description" content="Design a starship room by room, then see if it holds together in battle.">
 <meta name="theme-color" content="#1c1836">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -20,9 +20,8 @@
 <div id="app">
   <canvas id="scene" aria-label="Your ship"></canvas>
   <section id="title" hidden><h1>Starship Captain</h1><nav id="menu"></nav></section>
-  <section id="hangar" hidden><header class="top"></header><div id="toast" role="status"></div><div id="tray"></div></section>
-  <section id="fight" hidden><header class="top"></header><div id="foebar"></div><div id="hint" hidden></div><footer id="guns"></footer></section>
-  <section id="setup" hidden></section>
+  <section id="yard" hidden><header class="top"></header><div id="note"></div><div id="tray"></div></section>
+  <section id="fight" hidden><header class="top"></header><footer id="deck"></footer></section>
   <div id="sheet" hidden></div>
 </div>
 <script type="module" src="js/main.js"></script>

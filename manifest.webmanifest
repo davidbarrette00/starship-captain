@@ -1,7 +1,7 @@
 {
   "name": "Starship Captain",
   "short_name": "Starship",
-  "description": "Build a starship and win fast space battles with quick hands.",
+  "description": "Design a starship room by room, then see if it holds together in battle.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
