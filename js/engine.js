@@ -44,16 +44,16 @@ export function problems(cells) {
 
 /* ---------- building ---------- */
 const deal = S => S.flying && S.map && here(S).type === 'dock' ? .75 : 1;
-export const price = (S, k) => Math.round(D.PARTS[k].cost * deal(S));
+export const price = (S, k) => S.hold?.[k] ? 0 : Math.round(D.PARTS[k].cost * deal(S));
 export const refund = (S, c) => Math.round(D.PARTS[c.k].cost * (S.flying ? .6 : 1) * c.hp / c.max);
-const snap = S => { S.undo.push(JSON.stringify([S.cells, S.scrap])); if (S.undo.length > 40) S.undo.shift(); };
+const snap = S => { S.undo.push(JSON.stringify([S.cells, S.scrap, S.hold])); if (S.undo.length > 40) S.undo.shift(); };
 export function put(S, k, i) { // returns true, or why not
   const c = S.cells[i]; if (S.fight || i < 0 || i >= N) return 'Not there'; if (c?.k === 'bridge') return 'The bridge has to stay. You can move it instead'; if (c?.k === k) return `That is already ${/^[aeiou]/i.test(P(c).n) ? 'an' : 'a'} ${P(c).n.toLowerCase()}`;
-  const back = c ? refund(S, c) : 0; if (S.scrap + back < price(S, k)) return 'Not enough scrap'; snap(S); S.scrap += back - price(S, k); S.cells[i] = cell(k); return true;
+  const back = c ? refund(S, c) : 0; if (S.scrap + back < price(S, k)) return 'Not enough scrap'; snap(S); S.scrap += back - price(S, k); if (S.hold[k]) S.hold[k]--; S.cells[i] = cell(k); return true;
 }
 export function move(S, a, b) { if (S.fight || !S.cells[a] || a === b || b < 0 || b >= N) return false; snap(S); [S.cells[a], S.cells[b]] = [S.cells[b], S.cells[a]]; return true; }
 export function sell(S, i) { const c = S.cells[i]; if (S.fight || !c || c.k === 'bridge') return false; snap(S); S.scrap += refund(S, c); S.cells[i] = null; return true; }
-export function undo(S) { const u = S.undo.pop(); if (!u || S.fight) return false; [S.cells, S.scrap] = JSON.parse(u); return true; }
+export function undo(S) { const u = S.undo.pop(); if (!u || S.fight) return false; [S.cells, S.scrap, S.hold] = JSON.parse(u); return true; }
 export const planCost = cells => list(cells).reduce((s, c) => s + P(c).cost, 0);
 export function usePlan(S, cells) { if (S.flying) return false; snap(S); S.cells = cells; S.scrap = D.BUDGET - planCost(cells); return true; }
 export const fixCost = S => Math.ceil(list(S.cells).reduce((s, c) => s + (c.max - c.hp) * .22, 0));
@@ -63,7 +63,7 @@ export function fix(S) { // worst first, as far as the scrap goes
 
 /* ---------- a voyage ---------- */
 export function newGame({ seed = Date.now() | 0, plan = 'wren', paint = 0, name = 'Second Wind', level = 'steady' } = {}) {
-  const cells = Array.isArray(plan) ? plan : fromPlan(D.PLANS[plan].plan); return { v: 3, seed, paint, name, level, cells, scrap: D.BUDGET - planCost(cells), flying: false, sector: 0, step: 0, map: null, fight: null, note: null, over: null, undo: [], fx: [], stats: { wins: 0, perfect: 0, taps: 0, rt: 0, rn: 0, blocked: 0 } };
+  const cells = Array.isArray(plan) ? plan : fromPlan(D.PLANS[plan].plan); return { v: 3, seed, paint, name, level, cells, scrap: D.BUDGET - planCost(cells), hold: {}, flying: false, sector: 0, step: 0, map: null, fight: null, note: null, over: null, undo: [], fx: [], stats: { wins: 0, perfect: 0, taps: 0, rt: 0, rn: 0, blocked: 0 } };
 }
 export function launch(S) { if (S.flying || problems(S.cells).some(p => p.stop)) return false; S.flying = true; S.undo = []; makeMap(S); return true; }
 export function makeMap(S) {
@@ -85,7 +85,7 @@ export function startFight(S, type, elite) {
   const d = S.step, L = D.LEVELS[S.level]; if (!type) { const ok = Object.keys(D.FOES).filter(k => D.FOES[k].at <= d && D.FOES[k].at > d - 6), fresh = ok.filter(k => k !== S.lastFoe); type = pick(S, fresh.length ? fresh : ['fort', 'siege', 'dread']); S.lastFoe = type; }
   const F = D.FOES[type], m = (.9 + d * .008) * L.foe * (elite ? 1.3 : 1); S.cells.forEach(c => { if (c?.k === 'shield') c.pips = D.SHIELD; if (c) c.jam = 0; });
   const foe = fromPlan(F.plan, m); S.fight = { type, elite: !!elite, name: elite ? `Elite ${F.n.toLowerCase()}` : F.n, foe, phase: 'aim', turn: 1, queue: [], beat: null, wait: 0, target: null, hit: (3 + d * .06) * L.hit * (elite ? 1.1 : 1) };
-  S.fight.target = list(foe).find(c => P(c).gun)?.i ?? 0; S.fx.push({ k: 'start' });
+  S.fight.armed = guns(foe).length; plot(S); S.fight.target = list(foe).find(c => P(c).gun)?.i ?? 0; S.fx.push({ k: 'start' });
 }
 const fx = (S, k, o) => S.fx.push({ k, ...o });
 // Which compartments a shot from gun k aimed at t would strike.
@@ -94,6 +94,11 @@ export function path(cells, k, t) {
   if (G.way === 'side') { const r = [0, 1, 2, 3, 4].map(c => row(t) * D.COLS + c).filter(live), left = r.filter(i => i <= t).length, right = r.filter(i => i >= t).length; return r.length ? [left <= right ? r[0] : r[r.length - 1]] : []; }
   const o = []; for (let i = col(t); i < N; i += D.COLS) if (live(i)) { o.push(i); if (o.length >= (G.pierce || 1)) break; } return o;
 }
+// A gun that is only jammed will be back, so it still counts.
+export const armed = cells => guns(cells.map(c => c && { ...c, jam: 0 }));
+// What the enemy will do this turn, settled before you fire: knock a gun out and its shot never comes. A last gun fires twice.
+function plot(S) { const F = S.fight, g = guns(F.foe), all = armed(F.foe), last = F.armed > 1 && all.length === 1 && g.length === 1; if (last && !F.last) { F.last = true; fx(S, 'last', { me: false, i: g[0].i }); } F.plan = [...g, ...(last ? g : [])].map(c => ({ i: c.i, t: foeAim(S, c.k) })); }
+export const threats = S => S.fight.plan.map(p => ({ ...p, hits: path(S.cells, S.fight.foe[p.i].k, aliveNear(S.cells, p.t)) }));
 export function aim(S, i) { const F = S.fight; if (!F || F.phase !== 'aim' || !(F.foe[i]?.hp > 0)) return false; F.target = i; return true; }
 export function volley(S) { const F = S.fight; if (!F || F.phase !== 'aim') return false; F.phase = 'me'; F.queue = guns(S.cells).map(c => c.i); F.wait = .25; fx(S, 'turn', { who: 'me' }); return true; }
 const aliveNear = (cells, t) => cells[t]?.hp > 0 ? t : list(cells).filter(c => c.hp > 0).sort((a, b) => Math.abs(col(a.i) - col(t)) - Math.abs(col(b.i) - col(t)) || Math.abs(row(a.i) - row(t)) - Math.abs(row(b.i) - row(t)))[0]?.i;
@@ -105,19 +110,23 @@ export function tap(S) { // when it flashes
   const L = D.LEVELS[S.level], r = b.t - b.at; b.grade = r <= L.perfect ? 'perfect' : r <= L.quick ? 'quick' : 'slow'; S.stats.rt += r; S.stats.rn++; S.stats.taps++; if (b.grade === 'perfect') S.stats.perfect++; resolve(S); return b.grade;
 }
 export function step(S, dt) {
-  const F = S.fight; if (!F || F.phase === 'aim' || F.phase === 'done') return; if (F.beat) { const b = F.beat; b.t += dt; if (b.t >= b.at && !b.lit) { b.lit = 1; if (!b.grade) fx(S, 'flash', {}); } if (b.t >= b.at + (b.grade ? 0 : D.LEVELS[S.level].quick)) { b.grade ||= 'slow'; resolve(S); } return; }
+  const F = S.fight; if (!F || F.phase === 'aim' || F.phase === 'done') return; if (F.fly) { if ((F.fly.t -= dt) <= 0) { const b = F.fly; F.fly = null; land(S, b); } return; } if (F.beat) { const b = F.beat; b.t += dt; if (b.t >= b.at && !b.lit) { b.lit = 1; if (!b.grade) fx(S, 'flash', {}); } if (b.t >= b.at + (b.grade ? 0 : D.LEVELS[S.level].quick)) { b.grade ||= 'slow'; resolve(S); } return; }
   if ((F.wait -= dt) > 0) return; const me = F.phase === 'me', mine = me ? S.cells : F.foe, them = me ? F.foe : S.cells;
-  while (F.queue.length) { const i = F.queue.shift(), st = status(mine); if (!st[i]?.ok) continue; const k = mine[i].k, t = me ? aliveNear(them, F.target) : foeAim(S, k), hits = path(them, k, t); if (!hits.length) continue; if (me) F.target = t; F.beat = { me, i, k, hits, t: 0, at: .5 + rnd(S) * .75, grade: null }; fx(S, 'beat', { me }); return; }
-  if (me) { F.phase = 'foe'; F.queue = guns(F.foe).map(c => c.i); F.wait = .55; if (F.queue.length) fx(S, 'turn', { who: 'foe' }); return; }
-  F.phase = 'aim'; F.turn++; for (const cs of [S.cells, F.foe]) tidy(S, cs, cs === S.cells); F.target = aliveNear(F.foe, F.target); fx(S, 'turn', { who: 'aim' });
+  while (F.queue.length) { const q = F.queue.shift(), i = me ? q : q.i, st = status(mine); if (!st[i]?.ok) { if (!me) { fx(S, 'stopped', { me: false, i }); F.wait = .5; return; } continue; } const k = mine[i].k, t = aliveNear(them, me ? F.target : q.t), hits = path(them, k, t); if (!hits.length) continue; if (me) F.target = t; F.beat = { me, i, k, hits, t: 0, at: .5 + rnd(S) * .75, grade: null }; fx(S, 'beat', { me }); return; }
+  if (me) { F.phase = 'foe'; F.queue = [...F.plan]; F.wait = .55; if (F.queue.length) fx(S, 'turn', { who: 'foe' }); return; }
+  F.phase = 'aim'; F.turn++; for (const cs of [S.cells, F.foe]) tidy(S, cs, cs === S.cells); plot(S); F.target = aliveNear(F.foe, F.target); fx(S, 'turn', { who: 'aim' });
 }
 function tidy(S, cells, me) { // end of a turn: shields recharge and repair bays work, but not forever
   const worn = S.fight.turn > D.LATE, st = status(cells); cells.forEach((c, i) => { if (!c) return; if (c.k === 'shield' && st[i].ok && !worn) c.pips = Math.min(D.SHIELD, c.pips + 1); if (c.k === 'repair' && st[i].ok && !worn) { const n = near(i).filter(n => cells[n]?.hp > 0 && cells[n].hp < cells[n].max).sort((a, b) => cells[a].hp / cells[a].max - cells[b].hp / cells[b].max)[0]; if (n != null) { cells[n].hp = Math.min(cells[n].max, cells[n].hp + D.MEND); fx(S, 'mend', { me, i: n }); } } }); cells.forEach(c => { if (c?.jam) c.jam--; });
 }
 function resolve(S) {
-  const F = S.fight, b = F.beat, them = b.me ? F.foe : S.cells, G = D.PARTS[b.k]; F.beat = null; F.wait = .62; fx(S, 'fire', { me: b.me, i: b.i, g: b.k, hits: b.hits, grade: b.grade });
+  const F = S.fight, b = F.beat, G = D.PARTS[b.k]; F.beat = null; F.wait = .5; F.fly = { me: b.me, i: b.i, k: b.k, hits: b.hits, grade: b.grade, t: G.beam ? .1 : .26 }; fx(S, 'fire', { me: b.me, i: b.i, g: b.k, hits: b.hits, grade: b.grade, t: F.fly.t });
+}
+function land(S, b) { // the shot arrives
+  const F = S.fight, them = b.me ? F.foe : S.cells, G = D.PARTS[b.k];
   if (!b.me && b.grade === 'perfect') { S.stats.blocked++; return fx(S, 'block', { me: true, i: b.hits[0] }); } if (rnd(S) * 100 < dodge(them)) return fx(S, 'miss', { me: !b.me, i: b.hits[0] });
   const dmg = G.dmg * (b.me ? D.AIM[b.grade] : F.hit * D.BRACE[b.grade]); for (const i of b.hits) { if (F.phase === 'done') return; const s = shieldOver(them, i); if (s) { const c = them[s.i]; c.pips = Math.max(0, c.pips - (G.strip || 1)); fx(S, 'shield', { me: !b.me, i, by: s.i }); continue; } if (G.jam && them[i].hp > 0) them[i].jam = b.me ? 1 : 2; hurt(S, them, !b.me, i, dmg); }
+  if (b.me && F.phase !== 'done' && !armed(F.foe).length) { F.phase = 'done'; F.won = F.yield = true; F.queue = []; S.stats.wins++; S.stats.taken = (S.stats.taken || 0) + 1; fx(S, 'yield', { me: false }); }
 }
 function hurt(S, cells, me, i, v) {
   const c = cells[i], F = S.fight; if (!(c?.hp > 0) || F.phase === 'done') return; v = Math.max(1, Math.round(v)); const gone = new Set([i]), lost = c.hp - v <= 0 ? fallout(cells, gone) : []; c.hp = Math.max(0, c.hp - v); fx(S, 'hurt', { me, i, v }); if (c.hp > 0) return;
@@ -128,8 +137,11 @@ function hurt(S, cells, me, i, v) {
 const limp = S => S.cells.forEach(c => { if (c) { c.jam = 0; c.hp = Math.max(c.hp, Math.ceil(c.max / 4)); } }); // wrecks are patched just enough to fly
 export function escape(S) { const F = S.fight; if (!F || F.phase !== 'aim') return false; const boss = D.FOES[F.type].boss; S.fight = null; limp(S); const loss = Math.min(S.scrap, 15); S.scrap -= loss; S.note = { why: 'fled', scrap: loss, boss }; return true; }
 export function finish(S) {
-  const F = S.fight; if (F?.phase !== 'done' || !F.won) return; const boss = D.FOES[F.type].boss, g = Math.round((34 + S.step * 4) * (F.elite ? 1.7 : boss ? 2.2 : 1)); S.fight = null; S.scrap += g; limp(S); S.note = { why: 'won', name: F.name, scrap: g, boss, turns: F.turn };
+  const F = S.fight; if (F?.phase !== 'done' || !F.won) return; const boss = D.FOES[F.type].boss, g = Math.round((34 + S.step * 4) * (F.elite ? 1.7 : boss ? 2.2 : 1)); const left = F.yield ? shuffle(S, [...new Set(list(F.foe).filter(c => c.hp > 0 && !['bridge', 'corridor'].includes(c.k)).map(c => c.k))]).sort((a, b) => D.PARTS[b].cost - D.PARTS[a].cost).slice(0, 3) : null; S.fight = null; S.scrap += g; limp(S); S.note = { why: 'won', name: F.name, scrap: g, boss, turns: F.turn, yield: !!F.yield, loot: left?.length ? left : null };
 }
+// A ship that gives up hands over one compartment, or the scrap it is worth.
+export function capture(S, k) { const n = S.note; if (!n?.loot?.includes(k)) return false; S.hold[k] = (S.hold[k] || 0) + 1; n.loot = null; return true; }
+export function strip(S) { const n = S.note; if (!n?.loot) return 0; n.loot = null; S.scrap += D.STRIP; return D.STRIP; }
 export function retire(S) { S.over = { how: 'won' }; S.note = null; }
 export const save = S => { const { fx, ...r } = S; return JSON.stringify(r); };
-export function load(s) { const S = JSON.parse(s); if (!S || S.v !== 3) return null; S.fx = []; return S; }
+export function load(s) { const S = JSON.parse(s); if (!S || S.v !== 3) return null; S.fx = []; S.hold ||= {}; return S; }

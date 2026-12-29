@@ -1,6 +1,6 @@
 // All content and balance numbers live here.
-export const COLS = 5, ROWS = 6, BUDGET = 160, SHIELD = 2, BLAST = 14, DODGE = 8, MEND = 5, LATE = 7;
-export const KIND = { ammo: { n: 'Uses ammo', c: '#e9a52c' }, power: { n: 'Uses power', c: '#9170e0' } };
+export const COLS = 5, ROWS = 6, BUDGET = 160, SHIELD = 2, BLAST = 14, DODGE = 8, MEND = 5, LATE = 7, STRIP = 14;
+export const KIND = { ammo: { n: 'Uses ammo', c: '#ffb23e' }, power: { n: 'Uses power', c: '#a479ff' } };
 
 /* Compartments. ch = letter in the plans below, w = power used, front / back = needs open space ahead or behind.
    Guns: way = how the shot travels. direct hits the first compartment in the column, lob hits any one, side hits the outermost in a row. */
@@ -12,9 +12,9 @@ export const PARTS = {
   ammo: { ch: 'A', n: 'Ammo store', cost: 14, hp: 18, d: 'Feeds every connected gun that uses ammo. Explodes when wrecked and damages what it touches.' },
   cannon: { ch: 'c', n: 'Cannon', cost: 16, hp: 20, gun: 1, ammo: 1, way: 'direct', dmg: 11, front: 1, d: 'Hits the nearest compartment in a column.' },
   missile: { ch: 'm', n: 'Missile bay', cost: 24, hp: 18, gun: 1, ammo: 1, way: 'lob', dmg: 10, d: 'Flies over the front and hits any compartment you pick. Works from anywhere on the ship.' },
-  rail: { ch: 'r', n: 'Railgun', cost: 28, hp: 20, gun: 1, ammo: 1, w: 1, way: 'direct', pierce: 2, dmg: 10, front: 1, d: 'Goes through and hits two compartments in a row.' },
-  laser: { ch: 'l', n: 'Laser', cost: 18, hp: 18, gun: 1, w: 1, way: 'direct', dmg: 9, strip: 2, front: 1, d: 'No ammo needed. Burns away two shield layers.' },
-  ion: { ch: 'i', n: 'Ion gun', cost: 18, hp: 18, gun: 1, w: 1, way: 'direct', dmg: 4, strip: 3, jam: 1, front: 1, d: 'Little damage, but it drops shields and shuts down what it hits for a turn.' },
+  rail: { ch: 'r', n: 'Railgun', cost: 28, hp: 20, gun: 1, ammo: 1, w: 1, way: 'direct', pierce: 2, beam: 1, dmg: 10, front: 1, d: 'Goes through and hits two compartments in a row.' },
+  laser: { ch: 'l', n: 'Laser', cost: 18, hp: 18, gun: 1, w: 1, way: 'direct', beam: 1, dmg: 9, strip: 2, front: 1, d: 'No ammo needed. Burns away two shield layers.' },
+  ion: { ch: 'i', n: 'Ion gun', cost: 18, hp: 18, gun: 1, w: 1, way: 'direct', beam: 1, dmg: 4, strip: 3, jam: 1, front: 1, d: 'Little damage, but it drops shields and shuts down what it hits for a turn.' },
   plasma: { ch: 'p', n: 'Plasma cannon', cost: 34, hp: 22, gun: 1, w: 3, way: 'direct', dmg: 19, front: 1, d: 'Very heavy, and very hungry for power.' },
   drones: { ch: 'd', n: 'Drone bay', cost: 22, hp: 18, gun: 1, w: 1, way: 'side', dmg: 10, d: 'Drones strike from the side and hit the outermost compartment in a row. Works from anywhere on the ship.' },
   shield: { ch: 'S', n: 'Shield', cost: 24, hp: 18, w: 2, d: 'Covers itself and the 8 compartments around it. Stops 2 hits, and regains 1 each turn.' },
@@ -29,7 +29,7 @@ export const PLANS = {
   pike: { n: 'Pike', d: 'Four guns and nothing to hide behind.', plan: ['c.l.c', 'A+B+P', '.EmE.'] },
   mule: { n: 'Mule', d: 'Thick walls and a repair bay. Slow to win, hard to kill.', plan: ['c###c', 'A+B+P', '.S+R.'] },
 };
-export const PAINTS = ['#ef6a4f', '#f0b23e', '#3f9f95', '#5d7fd6', '#c65b8c', '#8a9a4b'];
+export const PAINTS = ['#e2583c', '#e8a932', '#2f9d92', '#4c78d8', '#c4507f', '#dfe5ee'];
 export const SHIPS = 'Second Wind|Stubborn Hope|Long Way Home|Paper Lantern|Lucky Penny|Patient Heron|Borrowed Time|Quick Study|Quiet Thunder|Last Bus'.split('|');
 
 // perfect / quick: seconds after the flash.
@@ -42,7 +42,7 @@ export const AIM = { perfect: 1.5, quick: 1.2, slow: 1, early: .8 }, BRACE = { p
 
 // Enemy ships use the same compartments and rules as yours. Front row first.
 export const FOES = {
-  scout: { n: 'Pirate scout', at: 0, col: '#a8574a', plan: ['..c..', '.#B#.', '..A..'] },
+  scout: { n: 'Pirate scout', at: 0, col: '#a8574a', plan: ['.c#c.', '.+B+.', '..A..'] },
   raider: { n: 'Raider', at: 1, col: '#b0713c', plan: ['.c.c.', '.ABA.', '.EPE.'] },
   lancer: { n: 'Lancer', at: 2, col: '#7c5a86', plan: ['l.#.l', 'P+B+P', '.E.E.'] },
   bomber: { n: 'Bomber', at: 3, col: '#8a5548', plan: ['..#..', '.mAm.', '.#B#.', '..P..', '..E..'] },
