@@ -23,7 +23,7 @@ After the first visit it works offline. The voyage is saved on that phone only.
 
 ## Working on it
 
-Plain JavaScript, no dependencies. Content, timing windows and balance numbers are in `js/data.js`, the rules in `js/engine.js` (no DOM), drawing in `js/art.js` and `js/view.js`, and the interface in `js/main.js`. The pictures in `img/` are rendered with Blender from the scripts in `tools/art` (`pip install bpy shapely pillow numpy`; run `fx.py`, `dock.py`, `hull.py`, `space.py` and `rooms.py` into one folder, then `pack.py`). Earlier versions are in the history: a crew survival game (b8800d2) and real-time reaction battles (3ccc2b2).
+Plain JavaScript, no dependencies. Content, timing windows and balance numbers are in `js/data.js`, the rules in `js/engine.js` (no DOM), drawing in `js/art.js` and `js/view.js`, and the interface in `js/main.js`. The pictures in `img/` (one plain colour and one bold shape per compartment) are rendered with Blender from the scripts in `tools/art` (`pip install bpy shapely pillow numpy`; run `fx.py`, `dock.py`, `hull.py`, `space.py` and `rooms.py` into one folder, then `pack.py`). Earlier versions are in the history: a crew survival game (b8800d2) and real-time reaction battles (3ccc2b2).
 
 ```
 npm start          # serve locally

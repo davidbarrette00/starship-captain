@@ -2,13 +2,14 @@
 import bpy, math, random
 from mathutils import Vector
 random.seed(4)
-def reset(res, ortho, samples=48, region=None, sun=(-.55, .75, 1.25)):
+def reset(res, ortho, samples=48, sun=(-.55, .75, 1.25), flat=False): # flat: clean, saturated colours for things that must read small
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.samples = samples; c.use_denoising = True; c.device = 'CPU'; c.max_bounces = 5; c.caustics_reflective = c.caustics_refractive = False
     s.render.resolution_x, s.render.resolution_y = res; s.render.film_transparent = True; s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'; s.view_settings.view_transform = 'AgX'; s.view_settings.look = 'AgX - Medium High Contrast'; s.view_settings.exposure = .35
     cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; cam.ortho_scale = ortho; cam.clip_end = 100; o = bpy.data.objects.new('c', cam); o.location = (0, 0, 20); link(o); s.camera = o
     l = bpy.data.lights.new('sun', 'SUN'); l.energy = 4.2; l.angle = .12; l.color = (1, .95, .87); o = bpy.data.objects.new('sun', l); o.rotation_euler = Vector(sun).to_track_quat('Z', 'Y').to_euler(); link(o)
     l = bpy.data.lights.new('rim', 'SUN'); l.energy = 1.1; l.angle = .5; l.color = (.5, .65, 1); o = bpy.data.objects.new('rim', l); o.rotation_euler = Vector((.8, -.6, .7)).to_track_quat('Z', 'Y').to_euler(); link(o)
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True; b = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value = (.30, .36, .52, 1); b.inputs[1].default_value = .55
+    if flat: s.view_settings.view_transform = 'Standard'; s.view_settings.look = 'None'; s.view_settings.exposure = 0; bpy.data.lights['sun'].energy = 2.3; bpy.data.lights['rim'].energy = .3; b.inputs[0].default_value = (.8, .85, 1, 1); b.inputs[1].default_value = .42
     MATS.clear(); return s
 def link(o): bpy.context.scene.collection.objects.link(o)
 MATS = {}

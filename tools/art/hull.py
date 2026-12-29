@@ -31,15 +31,8 @@ def ex(p, z, h, m, bev): c = list(p.simplify(.004).exterior.coords)[:-1]; c = c 
 if __name__ == '__main__':
     G = 3
     for name, turn in (('me', 0), ('foe', math.pi)):
-        reset((int(4 * G * PX), int(4 * G * PX)), 4 * G, SPP); a, b, d = mat('#d9dce2', .35, .42, .3), mat('#eceef2', .3, .4, .25), mat('#3a3f4c', .7, .4)
+        reset((int(4 * G * PX), int(4 * G * PX)), 4 * G, SPP, flat=True); a = mat('#e6e9ef', 0, .55, 0)
         for m in range(1, 16):
-            at((m % 4 - 1.5) * G, (1.5 - m // 4) * G, turn); g = shape(m); cells = unary_union([rect(min(0, x * B), min(0, y * B), max(0, x * B), max(0, y * B)) for k, (x, y) in Q.items() if m & k])
-            for p in pieces(g): ex(p, -.16, .2, a, .075)
-            skirt = g.buffer(-.06).difference(cells.buffer(.03, join_style=2)); cuts = unary_union([rect(-.5 - .01, -9, -.5 + .01, 9), rect(.5 - .01, -9, .5 + .01, 9), rect(-9, -.51, 9, -.49), rect(-9, .49, 9, .51)] + [rect(-.012, -9, .012, 9)] * 0)
-            for p in pieces(skirt.difference(cuts).buffer(-.004)): ex(p, .03, .035, b, .012)
-            for k, (x, y) in Q.items(): # vents and lights along the open edges
-                if not m & k: continue
-                if y < 0 and not m & (1 if x < 0 else 2): box(x * .32, .15, .06, .16, .1, .02, d, .008); [box(x * .32 - .045 + i * .045, .15, .075, .014, .075, .012, a, .003) for i in range(3)]
-                if not m & (2 if x < 0 else 1) and y > 0 and not (m & (8 if x < 0 else 4)): cyl(-x * .11, .36, .055, .022, .02, d, .004, 14)
-                if y > 0 and not m & (4 if x < 0 else 8): [box(x * (.24 + i * .12), -.1, .055, .07, .05, .02, d, .008) for i in range(2)]
+            at((m % 4 - 1.5) * G, (1.5 - m // 4) * G, turn); g = shape(m)
+            for p in pieces(g): ex(p, -.16, .2, a, .06)
         render(f'{OUT}/hull_{name}.png')
