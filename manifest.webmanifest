@@ -1,7 +1,7 @@
 {
   "name": "Starship Captain",
   "short_name": "Starship",
-  "description": "Build a ship, look after its crew, and fight your way to Haven.",
+  "description": "Build a starship and win fast space battles with quick hands.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

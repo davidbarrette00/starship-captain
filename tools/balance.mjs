@@ -1,9 +1,6 @@
-import { play } from './bot.mjs';
+import { play, HANDS } from './bot.mjs';
 import { LEVELS, HULLS } from '../js/data.js';
-const N = +process.argv[2] || 60;
-for (const level in LEVELS) for (const hull in HULLS) {
-  const r = Array.from({ length: N }, (_, i) => play({ seed: 1000 + i * 77, level, hull })), avg = f => (r.reduce((s, x) => s + f(x), 0) / N).toFixed(1);
-  const why = {}; for (const x of r) { const w = x.over ? (x.over.how === 'won' ? 'won' : /broke/.test(x.over.text) ? 'hull' : 'crew') : 'timeout'; why[w] = (why[w] || 0) + 1; }
-  console.log(level.padEnd(7), hull.padEnd(5), 'sector', avg(x => x.sector + 1), 'jumps', avg(x => x.stats.jumps), 'days', avg(x => x.t / 24), 'dead', avg(x => x.lost.length), 'crew', avg(x => x.crew.length), JSON.stringify(why));
-  if (process.argv[3]) { const c = {}; r.forEach(x => x.lost.forEach(l => c[l.cause] = (c[l.cause] || 0) + 1)); console.log('  ', c, 'gates lost at jump', r.filter(x => x.over?.how === 'lost').map(x => x.stats.jumps).sort((a, b) => a - b).join(' ')); }
-}
+const N = +process.argv[2] || 60, log = [];
+for (const level in LEVELS) for (const hands in HANDS) { const row = []; for (const hull in HULLS) { const r = Array.from({ length: N }, (_, i) => play({ seed: 1000 + i * 77, level, hull, hands }, level === 'steady' && hands === 'average' ? log : null)); row.push(`${hull} won ${Math.round(r.filter(x => x.over?.how === 'won').length / N * 100)}% (sector ${(r.reduce((s, x) => s + x.sector + 1, 0) / N).toFixed(1)})`); } console.log(level.padEnd(7), hands.padEnd(8), row.join('  ')); }
+const by = {}; for (const l of log) { const k = l.foe + (l.elite ? '*' : ''); (by[k] ||= []).push(l); } console.log('steady, average hands: seconds, hull lost, win rate');
+for (const k in by) { const a = by[k], m = f => (a.reduce((s, x) => s + f(x), 0) / a.length); console.log(' ', k.padEnd(10), String(a.length).padStart(4), m(x => x.t).toFixed(0).padStart(4) + 's', m(x => x.lost).toFixed(0).padStart(4), (m(x => +x.won) * 100).toFixed(0) + '%'); }

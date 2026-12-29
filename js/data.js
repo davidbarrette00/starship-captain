@@ -1,110 +1,76 @@
 // All content and balance numbers live here.
-export const COLS = 3, ROWS = 5, MAX_CREW = 8, SECTORS = 3;
+export const COLS = 3, ROWS = 5, MAX_GUNS = 4;
+export const ELEMENTS = { heat: { n: 'Heat', c: '#ef6a4f' }, frost: { n: 'Frost', c: '#4fa9e0' }, static: { n: 'Static', c: '#9170e0' }, blast: { n: 'Blast', c: '#e9a52c' } };
+export const LV = [0, 1, 1.45, 2];
 
-export const JOBS = {
-  fly: { n: 'Fly', d: 'Holds the bridge: dodging and faster trips' },
-  guns: { n: 'Guns', d: 'Mans the weapons in a fight' },
-  fix: { n: 'Fix', d: 'Puts out fires, seals breaches, repairs rooms' },
-  heal: { n: 'Heal', d: 'Rescues the wounded and treats them' },
-  grow: { n: 'Food', d: 'Tends the garden and cooks' },
-  craft: { n: 'Craft', d: 'Makes scrap and medicine in the workshop' },
-  fight: { n: 'Guard', d: 'Fights anyone who boards the ship' },
+// cd = seconds to charge. Every gun leaves its element on the enemy; a second element sets off a reaction.
+export const PARTS = {
+  laser: { n: 'Pulse laser', gun: 1, e: 'heat', dmg: 6, cd: 2.8, cost: 30, d: 'Quick and light. Keeps the heat on.' },
+  plasma: { n: 'Plasma lance', gun: 1, e: 'heat', dmg: 16, cd: 6, burn: 10, cost: 40, d: 'A heavy bolt that keeps burning for 5 seconds.' },
+  cryo: { n: 'Cryo ray', gun: 1, e: 'frost', dmg: 7, cd: 3.6, slow: 3, cost: 34, d: 'Slows the enemy\'s attacks for 3 seconds.' },
+  hail: { n: 'Hail cannon', gun: 1, e: 'frost', dmg: 5, shots: 4, cd: 5.4, cost: 40, d: 'Four shards in one burst.' },
+  ion: { n: 'Ion gun', gun: 1, e: 'static', dmg: 6, cd: 3.2, sh: 2.4, cost: 32, d: 'More than double damage to shields.' },
+  arc: { n: 'Arc coil', gun: 1, e: 'static', dmg: 8, per: 3, cd: 4.8, cost: 38, d: '+3 damage for each other gun on the ship.' },
+  rail: { n: 'Railgun', gun: 1, e: 'blast', dmg: 18, cd: 5.8, pierce: 1, cost: 42, d: 'Goes straight through shields.' },
+  missile: { n: 'Missile rack', gun: 1, e: 'blast', dmg: 25, cd: 7.4, cost: 42, d: 'Slow to load, and worth the wait.' },
+  // supports work on the parts they touch
+  reactor: { n: 'Reactor', v: [0, 15, 22, 30], cost: 34, near: 1, d: v => `Guns touching it charge ${v}% faster.` },
+  lens: { n: 'Focus lens', v: [0, 35, 50, 70], cost: 34, near: 1, d: v => `Perfect shots from guns touching it hit ${v}% harder.` },
+  catalyst: { n: 'Catalyst', v: [0, 50, 75, 110], cost: 36, near: 1, d: v => `Reactions set off by guns touching it hit ${v}% harder.` },
+  relay: { n: 'Relay', v: [0, 14, 20, 27], cost: 34, near: 1, d: v => `When a gun touching it fires, the others touching it gain ${v}% charge.` },
+  capacitor: { n: 'Capacitor', v: [0, 20, 28, 38], cost: 32, near: 1, d: v => `Each parry gives guns touching it ${v}% charge.` },
+  loader: { n: 'Autoloader', v: [0, 1.15, 1.3, 1.45], cost: 28, near: 1, d: v => `Guns touching it fire by themselves for ${Math.round(v * 100)}% damage if you don't.` },
+  shield: { n: 'Shield tuner', v: [0, 30, 45, 60], cost: 32, d: v => `The time to block and parry is ${v}% longer.` },
+  mirror: { n: 'Mirror', v: [0, 8, 13, 19], cost: 32, d: v => `Each parry sends ${v} damage back.` },
+  armour: { n: 'Armour', v: [0, 22, 34, 48], cost: 28, d: v => `+${v} hull.` },
+  repair: { n: 'Repair bay', v: [0, 10, 16, 24], cost: 30, d: v => `Repairs ${v} hull after each battle, and 1 for every perfect shot.` },
 };
-
-// w = power used. pr = who keeps power when there is not enough (low first).
-export const MODS = {
-  bridge: { n: 'Bridge', cost: 40, w: 1, pr: 3, one: 1, d: 'A pilot here helps the ship dodge and shortens trips.', up: 'Dodge more shots' },
-  reactor: { n: 'Reactor', cost: 45, w: 0, pr: 0, d: 'Powers every other room.', up: 'More power' },
-  life: { n: 'Life support', cost: 35, w: 1, pr: 1, d: 'Keeps air in every room.', up: 'Refills air faster' },
-  shield: { n: 'Shields', cost: 50, w: 2, pr: 2, one: 1, d: 'Each layer stops one shot, then recharges.', up: 'One more layer' },
-  quarters: { n: 'Quarters', cost: 25, w: 0, pr: 9, d: 'Beds. Sleeping on the floor ruins a day.', up: 'Two more beds' },
-  galley: { n: 'Galley', cost: 25, w: 1, pr: 8, d: 'Hot meals fill bellies and lift spirits.', up: 'Tastier meals' },
-  garden: { n: 'Garden', cost: 35, w: 1, pr: 7, d: 'Grows food when someone tends it.', up: 'Grows faster' },
-  med: { n: 'Medbay', cost: 40, w: 1, pr: 4, d: 'The wounded recover here, twice as fast.', up: 'Better treatment, one more bed' },
-  lounge: { n: 'Lounge', cost: 25, w: 1, pr: 10, d: 'Where the crew unwinds and makes friends.', up: 'More fun' },
-  shop: { n: 'Workshop', cost: 35, w: 1, pr: 11, d: 'Turns idle hours into scrap, and medicine when you run low.', up: 'Works faster' },
-  armory: { n: 'Armory', cost: 35, w: 0, pr: 12, one: 1, d: 'Everyone hits boarders harder and wears armour.', up: 'Better weapons and armour' },
-  laser: { n: 'Laser', cost: 40, w: 1, pr: 5, gun: 1, d: 'Two quick shots. Shields stop them.', up: 'More damage, faster' },
-  ion: { n: 'Ion gun', cost: 40, w: 1, pr: 5, gun: 1, d: 'Strips two shield layers and knocks out rooms. Barely scratches the hull.', up: 'More damage, faster' },
-  rail: { n: 'Railgun', cost: 60, w: 2, pr: 5, gun: 1, d: 'Slow and heavy. Punches through one shield layer.', up: 'More damage, faster' },
-  missile: { n: 'Missiles', cost: 65, w: 2, pr: 5, gun: 1, d: 'Ignores shields and starts fires. Easier to dodge.', up: 'More damage, faster' },
+export const REACTIONS = {
+  'frost+heat': { n: 'Thermal crack', dmg: 12, d: 'The hull cracks: all damage +25% for 5 seconds' },
+  'heat+static': { n: 'Overload', dmg: 10, d: 'The enemy cannot attack for 2 seconds' },
+  'blast+heat': { n: 'Detonate', dmg: 28, d: 'One big explosion' },
+  'frost+static': { n: 'Superconduct', dmg: 7, d: 'All your guns gain 25% charge' },
+  'blast+frost': { n: 'Shatter', dmg: 16, d: 'Triple damage to shields' },
+  'blast+static': { n: 'Magnetise', dmg: 10, d: 'Pulls in metal: repairs 4 hull' },
 };
-export const ESSENTIAL = ['bridge', 'reactor', 'life'];
-export const REACTOR = [0, 8, 13, 19], BEDS = [0, 3, 5, 7];
-export const GUNS = {
-  laser: { shots: 2, hull: 5, room: 16, cd: 9, fire: .1, breach: .06, hurt: 11, dodge: 0 },
-  ion: { shots: 1, hull: 2, room: 34, cd: 7, fire: 0, breach: 0, hurt: 3, dodge: 0, strip: 2 },
-  rail: { shots: 1, hull: 13, room: 34, cd: 14, fire: .05, breach: .4, hurt: 20, dodge: 0, pierce: 1 },
-  missile: { shots: 1, hull: 11, room: 30, cd: 16, fire: .5, breach: .12, hurt: 17, dodge: 12, pierce: 9 },
-};
+export const pair = (a, b) => [a, b].sort().join('+');
 
 const _ = null, o = '';
-// Layouts, bow first. '' is an empty compartment, null is open space.
 export const HULLS = {
-  wren: { n: 'Wren', d: 'A balanced little explorer with a garden.', hull: 70, res: { food: 14, fuel: 5, scrap: 45, meds: 4 },
-    cells: [_, 'bridge', _, 'laser', 'shield', o, 'galley', 'quarters', 'med', 'garden', 'reactor', 'life', _, _, _] },
-  mule: { n: 'Mule', d: 'A roomy hauler. Tough, well stocked, lightly armed.', hull: 90, res: { food: 22, fuel: 6, scrap: 70, meds: 5 },
-    cells: [_, 'bridge', _, 'quarters', 'galley', 'med', 'shield', 'reactor', 'laser', o, 'life', o, _, o, _] },
-  pike: { n: 'Pike', d: 'A gunship. Two weapons, few comforts.', hull: 65, res: { food: 16, fuel: 5, scrap: 30, meds: 3 },
-    cells: ['laser', 'bridge', 'ion', _, 'shield', _, 'quarters', 'reactor', 'med', _, 'life', _, _, _, _] },
+  wren: { n: 'Wren', hull: 70, d: 'Laser and railgun. Heat and Blast set off Detonate.', scrap: 30, cells: [_, 'laser', _, o, 'reactor', o, _, 'rail', _, _, _, _, _, _, _] },
+  pike: { n: 'Pike', hull: 58, d: 'Three fast guns and thin walls. Reactions all day.', scrap: 20, cells: ['laser', o, 'ion', _, 'cryo', _, _, o, _, _, _, _, _, _, _] },
+  mule: { n: 'Mule', hull: 88, d: 'Tough and roomy. Punishes attackers with parries.', scrap: 30, cells: [_, 'arc', _, 'mirror', o, 'missile', o, 'armour', o, _, _, _, _, _, _] },
 };
 export const PAINTS = ['#ef6a4f', '#f0b23e', '#3f9f95', '#5d7fd6', '#c65b8c', '#8a9a4b'];
-export const SKINS = ['#f6d0b0', '#e2ad84', '#bd8258', '#8c5a3c', '#5f3b29'];
-export const HAIRS = ['#2b1f26', '#5b3524', '#a8552d', '#e0b25a', '#c9c3bd', '#7a3f6d'];
-export const STYLES = 6;
+export const SHIPS = 'Second Wind|Stubborn Hope|Long Way Home|Paper Lantern|Lucky Penny|Patient Heron|Borrowed Time|Quick Study|Quiet Thunder|Last Bus'.split('|');
 
+// Timing, in seconds. fire: a charged gun. block / parry: how early a tap may be.
 export const LEVELS = {
-  calm: { n: 'Calm', d: 'Weaker enemies and longer lulls.', foe: .75, hurt: .7, gap: 1.35 },
-  steady: { n: 'Steady', d: 'The way it is meant to be.', foe: 1, hurt: 1, gap: 1 },
-  brutal: { n: 'Brutal', d: 'You will lose people.', foe: 1.25, hurt: 1.2, gap: .75 },
+  calm: { n: 'Calm', d: 'More time to react, softer hits.', perfect: .5, quick: 1, parry: .17, block: .42, foe: .8, hit: .75, eta: 1.2 },
+  steady: { n: 'Steady', d: 'Quick hands are rewarded.', perfect: .38, quick: .8, parry: .125, block: .34, foe: 1, hit: 1, eta: 1 },
+  brutal: { n: 'Brutal', d: 'Very little time, very hard hits.', perfect: .3, quick: .62, parry: .095, block: .27, foe: 1.2, hit: 1.25, eta: .84 },
 };
+export const AUTO = 1.7, LATE = .07, BEAM = .85;
 
-export const BACKS = {
-  pilot: { n: 'Test pilot', sk: { fly: 5, fix: 1 } }, gunner: { n: 'Fleet gunner', sk: { guns: 5, fight: 2 } },
-  engineer: { n: 'Dock engineer', sk: { fix: 5, craft: 3 } }, medic: { n: 'Ward medic', sk: { heal: 6 } },
-  farmer: { n: 'Moon farmer', sk: { grow: 6, craft: 1 } }, marine: { n: 'Ex-marine', sk: { fight: 6, guns: 1 } },
-  smuggler: { n: 'Smuggler', sk: { fly: 3, fight: 2, guns: 2 } }, tinker: { n: 'Tinker', sk: { craft: 5, fix: 2 } },
-  cook: { n: 'Ship\'s cook', sk: { grow: 5, heal: 1 } }, vet: { n: 'Animal doctor', sk: { heal: 4, grow: 2 } },
-  clerk: { n: 'Shipping clerk', sk: { craft: 2, fly: 1 } }, drifter: { n: 'Drifter', sk: { fight: 2, fix: 2, grow: 1 } },
-};
-export const CAPTAIN_BACKS = ['pilot', 'gunner', 'engineer', 'medic'];
-export const TRAITS = {
-  sunny: { n: 'Sunny', d: 'Always in better spirits', mood: 12 }, gloomy: { n: 'Gloomy', d: 'Always in worse spirits', mood: -10 },
-  tough: { n: 'Tough', d: 'Takes a third less damage', hurt: .67 }, frail: { n: 'Frail', d: 'Takes more damage', hurt: 1.3 },
-  quick: { n: 'Quick', d: 'Moves faster', speed: 1.4 }, slow: { n: 'Slowpoke', d: 'Moves slower', speed: .75 },
-  glutton: { n: 'Big eater', d: 'Gets hungry faster', eat: 1.4 }, light: { n: 'Light sleeper', d: 'Needs less sleep', tire: .65 },
-  hard: { n: 'Hard worker', d: 'Works faster', work: 1.25 }, lazy: { n: 'Lazy', d: 'Works slower', work: .8 },
-  kind: { n: 'Kind', d: 'Makes friends easily', chat: .3 }, abrasive: { n: 'Abrasive', d: 'Says the wrong thing', chat: -.35 },
-  cold: { n: 'Cold-blooded', d: 'Unmoved by death', cold: 1 }, brave: { n: 'Brave', d: 'Fights on when badly hurt', brave: 1 },
-};
-export const CLASH = [['sunny', 'gloomy'], ['tough', 'frail'], ['quick', 'slow'], ['hard', 'lazy'], ['kind', 'abrasive']];
-export const NAMES = 'Mira Tobias Ines Kofi Juno Pavel Sana Otto Lien Dario Wren Amara Felix Noor Yuki Bram Tala Ezra Priya Soren Cleo Idris Maeve Hugo Zadie Rafi Nell Omar Vera Jonas Suki Abel Ruth Milo Anya Desh Greta Ike Lola Teo'.split(' ');
-export const SHIPS = 'Second Wind|Stubborn Hope|Long Way Home|Paper Lantern|Lucky Penny|Patient Heron|Borrowed Time|Warm Soup|Quiet Thunder|Last Bus'.split('|');
-export const SCARS = {
-  eye: { n: 'Lost an eye', sk: { guns: -2, fly: -1 } }, hand: { n: 'Shaky hand', sk: { fix: -2, heal: -1 } },
-  leg: { n: 'Bad leg', speed: .7 }, lung: { n: 'Weak lung', hurt: 1.15 },
-};
-
-// Enemy ships. cells are 3 wide, bow at the bottom.
+/* Attack patterns. b bolt, f fast bolt, B heavy, h beam (hold), e decoy (leave it), . short wait, _ long wait, = same lane as before */
 export const FOES = {
-  scout: { n: 'Pirate scout', min: 0, hull: 22, sh: 0, dodge: 6, col: '#a8574a', cells: [_, 'engine', _, 'laser', 'core', _], board: 0 },
-  raider: { n: 'Raider', min: 1, hull: 30, sh: 1, dodge: 6, col: '#a8574a', cells: [_, 'engine', _, 'laser', 'shield', 'pods'], board: 1 },
-  reaver: { n: 'Reaver barge', min: 3, hull: 40, sh: 0, dodge: 3, col: '#7c5a86', cells: ['engine', 'core', 'pods', 'laser', _, 'pods'], board: 3 },
-  hunter: { n: 'Bounty hunter', min: 4, hull: 42, sh: 1, dodge: 14, col: '#4f7d86', cells: [_, 'engine', _, 'rail', 'shield', 'laser'], board: 0 },
-  drone: { n: 'Drone hive', min: 6, hull: 48, sh: 2, dodge: 10, col: '#6d7c4c', cells: ['engine', 'shield', _, 'ion', 'core', 'laser'], board: 0 },
-  burner: { n: 'Firebrand', min: 7, hull: 52, sh: 1, dodge: 8, col: '#b0713c', cells: [_, 'engine', _, 'shield', 'core', 'pods', 'missile', _, 'laser'], board: 1 },
-  corsair: { n: 'Corsair', min: 9, hull: 62, sh: 2, dodge: 12, col: '#a8574a', cells: ['engine', 'shield', 'pods', 'laser', 'core', 'rail'], board: 2 },
-  boss1: { n: 'The Toll Keeper', boss: 1, hull: 66, sh: 1, dodge: 4, col: '#8d4a5e', cells: ['engine', 'core', 'pods', 'laser', 'shield', 'laser'], board: 2 },
-  boss2: { n: 'The Iron Choir', boss: 2, hull: 105, sh: 2, dodge: 6, col: '#56628f', cells: ['engine', 'core', 'pods', 'rail', 'shield', 'ion', 'laser', _, 'laser'], board: 3 },
-  boss3: { n: 'The Lamplighter', boss: 3, hull: 150, sh: 3, dodge: 8, col: '#3f3a63', cells: ['engine', 'core', 'pods', 'missile', 'shield', 'rail', 'laser', 'pods', 'laser'], board: 3 },
+  scout: { n: 'Pirate scout', at: 0, hp: 380, sh: 0, gap: 2.5, hit: 7, col: '#a8574a', pat: ['b', 'b_b', 'b'], cells: [_, 'engine', _, 'gun', 'core', _] },
+  raider: { n: 'Raider', at: 1, hp: 480, sh: 80, gap: 2.5, hit: 7, col: '#b0713c', pat: ['b.b', 'b_b', 'b..b_b'], cells: [_, 'engine', _, 'gun', 'core', 'gun'] },
+  lancer: { n: 'Lancer', at: 2, hp: 690, sh: 0, gap: 2.3, hit: 8, col: '#7c5a86', pat: ['h', 'b_h', 'b.b'], cells: ['engine', _, 'engine', 'core', 'lance', 'core'] },
+  jammer: { n: 'Jammer', at: 3, hp: 710, sh: 180, gap: 2.1, hit: 8, col: '#4f7d86', pat: ['e_b', 'b.e', 'b_e.b', 'e'], cells: [_, 'engine', _, 'dish', 'core', 'gun'] },
+  hive: { n: 'Drone hive', at: 5, hp: 1060, sh: 120, gap: 2.5, hit: 6, col: '#6d7c4c', pat: ['b.b.b', 'f.f', 'b.b.b.b'], cells: ['engine', 'core', 'engine', 'gun', 'gun', 'gun'] },
+  hammer: { n: 'Hammerhead', at: 6, hp: 1420, sh: 0, gap: 2.2, hit: 9, col: '#8a5548', pat: ['B', 'b_B', 'B__B'], cells: ['engine', 'core', 'engine', 'gun', 'lance', 'gun'] },
+  phantom: { n: 'Phantom', at: 8, hp: 1400, sh: 430, gap: 1.8, hit: 9, col: '#5a5f8f', pat: ['f', 'f_f', 'e.f', 'b.f'], cells: [_, 'engine', _, 'gun', 'core', 'gun', _, 'dish', _] },
+  corsair: { n: 'Corsair', at: 10, hp: 2060, sh: 330, gap: 2.0, hit: 10, col: '#a8574a', pat: ['b.b_h', 'B.b', 'b.b.b', 'h_h'], cells: ['engine', 'core', 'engine', 'gun', 'shield', 'gun', _, 'lance', _] },
+  warden: { n: 'Warden', at: 12, hp: 2480, sh: 590, gap: 1.8, hit: 10, col: '#56628f', pat: ['e.b.e', 'B_f', 'h.f', 'b.b=.b'], cells: ['engine', 'shield', 'engine', 'gun', 'core', 'gun', _, 'dish', _] },
+  boss1: { n: 'The Toll Keeper', boss: 1, hp: 1380, sh: 200, gap: 2.1, hit: 9, col: '#8d4a5e', pat: ['b.b.b', 'B', 'b_h', 'b.b_B'], cells: ['engine', 'core', 'engine', 'gun', 'shield', 'gun', _, 'lance', _] },
+  boss2: { n: 'The Iron Choir', boss: 2, hp: 3340, sh: 550, gap: 1.8, hit: 10, col: '#56628f', pat: ['f.f.f', 'e.b.e.b', 'h_B', 'b.b.b.b', 'e_h'], cells: ['engine', 'core', 'engine', 'gun', 'shield', 'gun', 'dish', 'lance', 'dish'] },
+  boss3: { n: 'The Lamplighter', boss: 3, hp: 6090, sh: 940, gap: 1.6, hit: 11, col: '#3f3a63', pat: ['f.f.f', 'h.e.b', 'B.f_B', 'b.b.b.b=b', 'e.f.e.f', 'h_h'], cells: ['engine', 'core', 'engine', 'gun', 'shield', 'gun', 'lance', 'core', 'lance'] },
+  rocks: { n: 'Asteroid field', rocks: 1, hp: 1, sh: 0, gap: 1.2, hit: 5, col: '#7a7284', pat: ['b', 'b.b', 'f', 'b_b', 'b.f'], cells: [] },
 };
-export const ROOMS = { engine: 'Engine', core: 'Core', shield: 'Shields', pods: 'Boarding pods', laser: 'Laser', ion: 'Ion gun', rail: 'Railgun', missile: 'Missiles' };
+export const ROCK_TIME = 22;
 export const NODES = {
-  start: { n: 'Entry point' }, raid: { n: 'Pirates', d: 'A fight, with salvage for the winner' }, signal: { n: 'Unknown signal', d: 'Could be anything' },
-  station: { n: 'Station', d: 'Buy supplies, rooms and crew' }, planet: { n: 'Wild planet', d: 'Food, ore and trouble' },
-  wreck: { n: 'Wreck', d: 'Salvage for the brave' }, gate: { n: 'Gate', d: 'Its guardian must be beaten' },
+  start: { n: 'Entry point' }, fight: { n: 'Enemy ship', d: 'Win scrap and one new part' }, elite: { n: 'Dangerous enemy', d: 'Tougher, with better parts and more scrap' },
+  station: { n: 'Station', d: 'Buy parts and repairs' }, wreck: { n: 'Wreck', d: 'A free part, or a pile of scrap' }, rocks: { n: 'Asteroid field', d: 'Parry the rocks for scrap' }, gate: { n: 'Gate', d: 'Its guardian must be beaten' },
 };
 export const SECTOR_NAMES = ['The Shallows', 'Red Drift', 'The Long Dark', 'Beyond Haven'];
-export const ORDERS = {
-  volley: { n: 'Volley', d: 'All guns fire now', cd: 32 }, brace: { n: 'Brace', d: 'Half damage for 8s', cd: 36 }, vent: { n: 'Vent', d: 'Empty a room of air', cd: 14 },
-};

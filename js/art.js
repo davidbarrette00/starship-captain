@@ -1,61 +1,44 @@
-// Everything drawn by hand: people, rooms and ships. Units are one compartment = 1.
+// Everything drawn by hand: parts, compartments and ships. Units are one compartment = 1.
 import * as D from './data.js';
 export const INK = '#1c1836', CREAM = '#fbf1dd';
-const SUITS = ['#2f9c95', '#5d7fd6', '#c65b8c', '#8a9a4b', '#b9683a', '#7663b5'];
 export function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
-export const suit = c => c.cap ? '#f0b23e' : SUITS[c.id % SUITS.length];
 const rr = (g, x, y, w, h, r, f) => { g.beginPath(); g.roundRect(x, y, w, h, r); if (f) { g.fillStyle = f; g.fill(); } };
 const ci = (g, x, y, r, f) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = f; g.fill(); };
 
-/* A person about 1 unit tall, centred on their belt. */
-export function person(g, look, body, o = {}) {
-  const skin = D.SKINS[look.skin], hair = D.HAIRS[look.hair], b = o.bob || 0;
-  if (!o.bust) { ci(g, 0, .47, .2, '#1c183633'); rr(g, -.15, .24, .12, .24 - Math.max(0, b), .05, INK); rr(g, .03, .24, .12, .24 + Math.min(0, b), .05, INK); }
-  rr(g, -.22, -.06, .44, .4, .14, body); g.save(); g.clip(); g.fillStyle = '#1c183630'; g.fillRect(.06, -.1, .2, .5); g.fillStyle = '#ffffffc0'; g.fillRect(-.22, .08, .44, .045); g.restore();
-  rr(g, -.29, -.02 + b * .5, .1, .25, .05, body); rr(g, .19, -.02 - b * .5, .1, .25, .05, body);
-  const s = look.style; if (s === 1) rr(g, -.24, -.42, .48, .44, .16, hair); if (s === 4) ci(g, 0, -.52, .11, hair); if (s === 5) { ci(g, -.22, -.3, .1, hair); ci(g, .22, -.3, .1, hair); }
-  ci(g, 0, -.22, .21, skin); g.save(); g.beginPath(); g.arc(0, -.22, .21, 0, 7); g.clip(); g.fillStyle = '#1c183618'; g.fillRect(.09, -.45, .2, .5); g.restore();
-  g.fillStyle = hair; g.beginPath();
-  if (s === 0) { g.arc(0, -.24, .225, Math.PI * .98, Math.PI * 2.02); g.quadraticCurveTo(.08, -.3, -.06, -.33); g.quadraticCurveTo(-.16, -.3, -.225, -.22); }
-  else if (s === 1) { g.arc(0, -.24, .235, Math.PI, 0); g.quadraticCurveTo(0, -.36, -.235, -.24); }
-  else if (s === 2) { g.arc(0, -.25, .22, Math.PI * 1.08, Math.PI * 1.92); }
-  else if (s === 3) { for (let a = -3; a <= 3; a++) g.arc(a * .066, -.4 + Math.abs(a) * .025, .075, 0, 7); }
-  else { g.arc(0, -.24, .225, Math.PI, 0); g.quadraticCurveTo(0, -.31, -.225, -.24); }
-  g.fill();
-  if (o.asleep) { g.strokeStyle = INK; g.lineWidth = .025; g.beginPath(); g.moveTo(-.11, -.19); g.lineTo(-.04, -.19); g.moveTo(.04, -.19); g.lineTo(.11, -.19); g.stroke(); }
-  else { const f = (o.face || 0) * .03; ci(g, -.075 + f, -.2, .025, INK); ci(g, .075 + f, -.2, .025, INK); if (o.bust) { g.strokeStyle = INK; g.lineWidth = .022; g.lineCap = 'round'; g.beginPath(); const m = o.mood ?? 60; if (m > 40) g.arc(0, -.15, .05, .3, Math.PI - .3); else g.arc(0, -.07, .05, Math.PI + .4, -.4); g.stroke(); } }
-  if (o.mask) { rr(g, -.21, -.2, .42, .16, .05, '#3a2438'); }
-  if (o.cap) { g.fillStyle = '#23305e'; g.beginPath(); g.roundRect(-.21, -.47, .42, .13, .05); g.fill(); rr(g, -.24, -.36, .48, .05, .02, '#111a3c'); ci(g, 0, -.41, .035, '#f0b23e'); }
-}
-const cache = {};
-export function portrait(c, sz = 96) {
-  const m = c.mood == null ? 60 : c.mood > 40 ? 60 : 20, k = [c.look.skin, c.look.hair, c.look.style, suit(c), c.cap, m, sz].join(); if (cache[k]) return cache[k];
-  const e = document.createElement('canvas'); e.width = e.height = sz; const g = e.getContext('2d'); g.scale(sz, sz); g.translate(.5, .74); g.scale(1.18, 1.18); person(g, c.look, suit(c), { bust: 1, cap: c.cap, mood: m }); return cache[k] = e.toDataURL();
-}
-
-/* ---------- rooms: each draws into a 1×1 box ---------- */
-const FLOOR = { bridge: '#cfe0e6', reactor: '#f3cf9b', life: '#cfe9d8', shield: '#cdd6f3', quarters: '#ecd3c0', galley: '#f7dfae', garden: '#cfe0ae', med: '#f6f4ee', lounge: '#eec9c1', shop: '#dfd3bd', armory: '#d3c9c9', laser: '#d5d0de', ion: '#d5d0de', rail: '#d5d0de', missile: '#d5d0de', '': '#8d86a3' };
-const R = {
-  '': g => { g.strokeStyle = '#1c183626'; g.lineWidth = .02; for (let i = 0; i < 3; i++) { g.strokeRect(.2 + i * .06, .2 + i * .06, .6 - i * .12, .6 - i * .12); } rr(g, .3, .62, .16, .14, .02, '#b98d5b'); rr(g, .5, .58, .2, .18, .02, '#a87b4b'); },
-  bridge: g => { rr(g, .12, .1, .76, .13, .05, INK); rr(g, .16, .125, .68, .07, .03, '#7fd3e6'); rr(g, .2, .26, .6, .11, .05, '#4a5b86'); ci(g, .36, .315, .025, '#ef6a4f'); ci(g, .44, .315, .025, '#f0b23e'); rr(g, .54, .295, .18, .04, .02, '#7fd3e6'); rr(g, .22, .44, .16, .14, .05, '#33406b'); rr(g, .62, .44, .16, .14, .05, '#33406b'); },
-  reactor: g => { ci(g, .5, .45, .27, '#7c4a34'); ci(g, .5, .45, .21, '#ef6a4f'); ci(g, .5, .45, .13, '#ffd27a'); ci(g, .5, .45, .06, '#fff6df'); for (const x of [.1, .8]) { rr(g, x, .2, .1, .5, .04, '#a8633d'); rr(g, x, .3, .1, .03, 0, '#7c4a34'); rr(g, x, .5, .1, .03, 0, '#7c4a34'); } },
-  life: g => { for (const x of [.14, .4, .66]) { rr(g, x, .12, .2, .42, .09, '#3f9f95'); rr(g, x + .035, .16, .05, .32, .025, '#a5e2d3'); rr(g, x + .06, .54, .08, .08, 0, '#2a6b66'); } rr(g, .14, .6, .72, .05, .02, '#2a6b66'); },
-  shield: g => { g.strokeStyle = '#5d7fd6'; g.lineWidth = .05; for (const r of [.28, .19]) { g.beginPath(); g.arc(.5, .52, r, Math.PI * 1.05, Math.PI * 1.95); g.stroke(); } rr(g, .4, .45, .2, .22, .05, '#33406b'); ci(g, .5, .45, .09, '#8fb0ff'); ci(g, .47, .42, .03, '#fff'); },
-  quarters: (g, lv) => { const n = Math.min(4, lv + 1); for (let i = 0; i < n; i++) { const x = n < 4 ? .1 + i * (.8 / n) + .02 : .09 + i * .21, w = Math.min(.24, .8 / n - .04); rr(g, x, .1, w, .46, .05, '#8b5a4a'); rr(g, x + .02, .12, w - .04, .12, .03, '#fff7e8'); rr(g, x + .02, .24, w - .04, .3, .03, ['#5d7fd6', '#3f9f95', '#c65b8c', '#f0b23e'][i]); } },
-  galley: g => { rr(g, .1, .1, .8, .17, .03, '#a8633d'); ci(g, .26, .18, .055, INK); ci(g, .42, .18, .055, INK); ci(g, .26, .17, .035, '#ef6a4f'); rr(g, .6, .12, .22, .1, .02, '#dfe7ea'); ci(g, .5, .55, .19, '#1c183622'); ci(g, .5, .53, .19, '#c98a55'); ci(g, .43, .5, .05, '#fff7e8'); ci(g, .57, .55, .05, '#fff7e8'); ci(g, .57, .55, .025, '#ef6a4f'); },
-  garden: (g, lv) => { for (const y of [.12, .42]) { rr(g, .1, y, .8, .2, .04, '#7a5138'); for (let i = 0; i < 4; i++) { const x = .2 + i * .2; ci(g, x, y + .06, .075, '#5c8a3a'); ci(g, x - .03, y + .02, .05, '#83b04a'); if ((i + lv) % 2) ci(g, x + .03, y + .07, .025, '#ef6a4f'); } } },
-  med: (g, lv) => { for (let i = 0; i < Math.min(3, lv + 1); i++) { const x = .1 + i * .28; rr(g, x, .28, .22, .4, .05, '#9fb6bd'); rr(g, x + .02, .3, .18, .1, .03, '#fff'); rr(g, x + .02, .42, .18, .24, .03, '#bfe3df'); } rr(g, .62, .08, .26, .15, .03, '#dfe7ea'); rr(g, .73, .1, .04, .11, 0, '#ef6a4f'); rr(g, .695, .135, .11, .04, 0, '#ef6a4f'); },
-  lounge: g => { ci(g, .5, .5, .3, '#d99a8e'); rr(g, .12, .12, .56, .17, .07, '#b34d5e'); rr(g, .16, .2, .22, .1, .04, '#d06b78'); rr(g, .41, .2, .22, .1, .04, '#d06b78'); ci(g, .8, .19, .08, '#5c8a3a'); ci(g, .78, .16, .05, '#83b04a'); rr(g, .36, .46, .28, .14, .06, '#8b5a4a'); ci(g, .45, .52, .03, '#fff7e8'); },
-  shop: g => { rr(g, .1, .1, .8, .16, .03, '#8b6a44'); rr(g, .16, .13, .14, .04, .01, '#dfe7ea'); rr(g, .36, .12, .06, .1, .01, '#ef6a4f'); rr(g, .5, .13, .3, .03, .01, INK); rr(g, .6, .42, .24, .24, .04, '#4a5b86'); ci(g, .72, .54, .07, '#f0b23e'); ci(g, .72, .54, .03, INK); rr(g, .14, .52, .18, .15, .02, '#b98d5b'); },
-  armory: g => { rr(g, .1, .1, .8, .3, .03, '#6b5a5f'); for (const x of [.18, .36, .54]) { rr(g, x, .14, .04, .2, .01, INK); rr(g, x, .15, .1, .05, .01, INK); } rr(g, .7, .14, .14, .2, .04, '#5d7fd6'); rr(g, .16, .52, .26, .15, .02, '#5f7044'); },
-  laser: g => gun(g, '#ef6a4f', [.42, .54]), ion: g => { gun(g, '#5fc4e8', [.5]); g.strokeStyle = '#5fc4e8'; g.lineWidth = .025; for (const y of [.14, .2, .26]) { g.beginPath(); g.ellipse(.5, y, .1, .03, 0, 0, 7); g.stroke(); } },
-  rail: g => { gun(g, '#f0b23e', []); rr(g, .38, -.02, .07, .5, .01, '#4a4563'); rr(g, .55, -.02, .07, .5, .01, '#4a4563'); rr(g, .47, .06, .06, .3, .02, '#f0b23e'); },
-  missile: g => { rr(g, .16, .12, .68, .4, .05, '#4a4563'); for (const x of [.27, .5, .73]) { rr(g, x - .06, .16, .12, .3, .05, INK); rr(g, x - .04, .2, .08, .26, .03, '#fff7e8'); g.fillStyle = '#ef6a4f'; g.beginPath(); g.moveTo(x - .04, .24); g.quadraticCurveTo(x, .13, x + .04, .24); g.fill(); } },
+const el = k => D.ELEMENTS[D.PARTS[k]?.e]?.c;
+const tint = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = (v, t) => Math.round(v * k + t * (1 - k)); return `rgb(${f(n >> 16, 251)},${f(n >> 8 & 255, 241)},${f(n & 255, 221)})`; };
+const line = (g, pts, w, c) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.lineWidth = w; g.strokeStyle = c; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+const poly = (g, pts, f) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fillStyle = f; g.fill(); };
+const base = (g, r = .3) => { ci(g, .5, .6, r, '#39335f'); ci(g, .5, .57, r * .86, '#5b5488'); };
+/* ---------- parts: each draws into a 1x1 box, guns point up ---------- */
+const P = {
+  laser: (g, c) => { base(g, .27); for (const x of [.36, .56]) { rr(g, x, .1, .08, .44, .03, INK); rr(g, x + .015, .1, .05, .09, .02, c); } rr(g, .36, .46, .28, .18, .06, c); rr(g, .4, .5, .08, .05, .02, '#ffffff90'); },
+  plasma: (g, c) => { base(g, .31); rr(g, .39, .08, .22, .5, .08, INK); rr(g, .44, .1, .12, .36, .06, '#ffd27a'); rr(g, .47, .1, .06, .36, .03, '#fff6df'); for (const y of [.2, .32]) rr(g, .35, y, .3, .06, .02, c); ci(g, .5, .62, .12, c); ci(g, .5, .62, .06, '#ffd27a'); },
+  cryo: (g, c) => { base(g, .28); poly(g, [[.5, .06], [.61, .34], [.5, .56], [.39, .34]], '#bfe9ff'); poly(g, [[.5, .06], [.61, .34], [.5, .56]], c); poly(g, [[.3, .28], [.38, .46], [.32, .6], [.24, .44]], c); poly(g, [[.7, .28], [.76, .44], [.68, .6], [.62, .46]], '#2f7fb4'); rr(g, .34, .56, .32, .12, .05, INK); },
+  hail: (g, c) => { base(g, .32); for (const [x, y] of [[.34, .2], [.52, .2], [.34, .38], [.52, .38]]) { rr(g, x, y - .06, .14, .2, .05, INK); ci(g, x + .07, y, .045, '#bfe9ff'); } rr(g, .32, .54, .36, .13, .05, c); },
+  ion: (g, c) => { base(g, .27); rr(g, .44, .16, .12, .42, .04, INK); for (const y of [.18, .28, .38]) { g.beginPath(); g.ellipse(.5, y, .17 - (.38 - y) * .25, .045, 0, 0, 7); g.lineWidth = .035; g.strokeStyle = c; g.stroke(); } ci(g, .5, .12, .06, '#e3d8ff'); ci(g, .5, .6, .09, c); },
+  arc: (g, c) => { base(g, .31); for (const x of [.24, .62]) { rr(g, x, .16, .14, .44, .05, INK); for (const y of [.24, .34, .44]) rr(g, x - .015, y, .17, .045, .02, c); ci(g, x + .07, .14, .075, '#e3d8ff'); } line(g, [[.33, .13], [.42, .2], [.49, .09], [.57, .19], [.67, .13]], .03, '#fff'); },
+  rail: (g, c) => { base(g, .29); for (const x of [.34, .56]) { rr(g, x, .04, .1, .58, .02, INK); rr(g, x + .025, .04, .03, .56, .01, '#8d86b8'); } rr(g, .46, .12, .08, .4, .03, c); rr(g, .3, .52, .4, .12, .04, '#7d5a22'); rr(g, .3, .52, .4, .05, .02, c); },
+  missile: (g, c) => { rr(g, .15, .2, .7, .54, .08, '#39335f'); for (const x of [.28, .5, .72]) { rr(g, x - .085, .22, .17, .48, .06, INK); rr(g, x - .06, .3, .12, .34, .03, '#fff7e8'); poly(g, [[x - .06, .32], [x, .15], [x + .06, .32]], c); rr(g, x - .06, .5, .12, .05, 0, c); } },
+  reactor: g => { for (const [a, b] of [[.5, .12], [.5, .88], [.12, .5], [.88, .5]]) rr(g, a - .08, b - .08, .16, .16, .04, '#7c4a34'); ci(g, .5, .5, .33, '#7c4a34'); ci(g, .5, .5, .26, '#ef6a4f'); ci(g, .5, .5, .17, '#ffd27a'); ci(g, .5, .5, .08, '#fff6df'); },
+  lens: g => { ci(g, .5, .5, .36, INK); ci(g, .5, .5, .29, '#7fd3e6'); g.fillStyle = '#c9f1fa'; g.beginPath(); g.ellipse(.42, .4, .13, .08, -.7, 0, 7); g.fill(); line(g, [[.5, .06], [.5, .3]], .035, '#ef6a4f'); line(g, [[.5, .7], [.5, .94]], .035, '#ef6a4f'); line(g, [[.06, .5], [.3, .5]], .035, '#ef6a4f'); line(g, [[.7, .5], [.94, .5]], .035, '#ef6a4f'); },
+  catalyst: g => { poly(g, [[.4, .14], [.6, .14], [.6, .38], [.82, .78], [.74, .88], [.26, .88], [.18, .78], [.4, .38]], INK); poly(g, [[.44, .5], [.56, .5], [.75, .8], [.25, .8]], '#c65b8c'); poly(g, [[.35, .64], [.65, .64], [.75, .8], [.25, .8]], '#ef6a4f'); ci(g, .45, .7, .035, '#ffd27a'); ci(g, .57, .74, .025, '#ffd27a'); ci(g, .5, .58, .02, '#fff'); rr(g, .36, .1, .28, .08, .03, '#8d86b8'); },
+  relay: g => { line(g, [[.24, .3], [.5, .5], [.76, .3]], .06, INK); line(g, [[.24, .72], [.5, .5], [.76, .72]], .06, INK); for (const [x, y] of [[.22, .28], [.78, .28], [.22, .74], [.78, .74]]) { ci(g, x, y, .12, '#2a6b66'); ci(g, x, y, .065, '#a5e2d3'); } ci(g, .5, .5, .17, '#3f9f95'); ci(g, .5, .5, .08, '#fff7e8'); },
+  capacitor: g => { rr(g, .2, .2, .6, .62, .1, '#33406b'); rr(g, .28, .1, .12, .12, .03, '#f0b23e'); rr(g, .6, .1, .12, .12, .03, '#f0b23e'); rr(g, .26, .27, .48, .48, .06, '#8fb0ff'); poly(g, [[.55, .28], [.36, .54], [.48, .54], [.44, .74], [.64, .46], [.52, .46]], '#fff7e8'); },
+  loader: g => { ci(g, .42, .56, .27, '#4a5b86'); for (let k = 0; k < 8; k++) { const a = k * .785; ci(g, .42 + Math.cos(a) * .27, .56 + Math.sin(a) * .27, .065, '#4a5b86'); } ci(g, .42, .56, .12, '#dfd3bd'); for (const y of [.18, .36, .54]) { rr(g, .68, y, .2, .11, .04, '#c98612'); rr(g, .8, y, .08, .11, .04, '#7d5a22'); } },
+  shield: g => { poly(g, [[.5, .1], [.84, .22], [.8, .6], [.5, .9], [.2, .6], [.16, .22]], '#33406b'); poly(g, [[.5, .2], [.74, .29], [.71, .56], [.5, .77], [.29, .56], [.26, .29]], '#8fb0ff'); poly(g, [[.5, .2], [.74, .29], [.71, .56], [.5, .77]], '#5d7fd6'); },
+  mirror: g => { poly(g, [[.18, .78], [.3, .14], [.86, .3], [.7, .88]], INK); poly(g, [[.27, .7], [.36, .24], [.76, .36], [.64, .78]], '#cfe9f2'); poly(g, [[.36, .24], [.5, .28], [.4, .74], [.27, .7]], '#fff'); line(g, [[.06, .3], [.42, .5], [.1, .62]], .045, '#ef6a4f'); },
+  armour: g => { for (const [x, y] of [[.12, .14], [.52, .14], [.12, .52], [.52, .52]]) { rr(g, x, y, .36, .34, .05, '#6a6488'); rr(g, x, y, .36, .08, .04, '#a49dc4'); ci(g, x + .07, y + .16, .025, INK); ci(g, x + .29, y + .16, .025, INK); } },
+  repair: g => { rr(g, .14, .28, .72, .56, .08, '#c93f34'); rr(g, .34, .16, .32, .16, .05, INK); rr(g, .4, .21, .2, .1, .02, '#fbf1dd'); rr(g, .14, .28, .72, .1, .05, '#ef6a4f'); rr(g, .44, .42, .12, .34, .02, '#fff7e8'); rr(g, .33, .53, .34, .12, .02, '#fff7e8'); },
 };
-function gun(g, c, xs) { ci(g, .5, .42, .24, '#4a4563'); ci(g, .5, .42, .16, '#67618a'); rr(g, .43, .36, .14, .12, .04, c); for (const x of xs) { rr(g, x, -.04, .05, .4, .02, INK); rr(g, x, -.04, .05, .06, .01, c); } }
-
-const FOE_ROOM = { engine: '#d9a26a', core: '#d97a6a', shield: '#8fa5dc', pods: '#a9c07a', laser: '#c9c3d6', ion: '#c9c3d6', rail: '#c9c3d6', missile: '#c9c3d6' };
-
+export function part(g, k) { P[k](g, el(k)); }
+const cache = {};
+export function icon(k, sz = 112) { if (cache[k]) return cache[k]; const e = document.createElement('canvas'); e.width = e.height = sz; const g = e.getContext('2d'); g.scale(sz, sz); part(g, k); return cache[k] = e.toDataURL(); }
+export function room(g, p) { // one compartment, with its part
+  g.save(); g.translate(.04, .04); g.scale(.92, .92); rr(g, 0, 0, 1, 1, .1, INK); if (!p) { rr(g, .025, .025, .95, .95, .08, '#6e6690'); g.strokeStyle = '#1c183630'; g.lineWidth = .02; g.strokeRect(.24, .24, .52, .52); g.strokeRect(.32, .32, .36, .36); }
+  else { const c = el(p.k); rr(g, .025, .025, .95, .95, .08, c ? tint(c, .34) : '#f3e4c6'); g.save(); g.clip(); g.fillStyle = '#1c183612'; g.fillRect(0, .9, 1, .1); g.fillStyle = c || '#c9b78f'; g.fillRect(0, .945, 1, .06); g.restore(); g.save(); g.translate(.09, .06); g.scale(.82, .82); part(g, p.k); g.restore(); for (let n = 0; n < p.lv; n++) { ci(g, .12 + n * .1, .12, .042, INK); ci(g, .12 + n * .1, .12, .028, '#ffd27a'); } }
+  g.restore();
+}
 /* hull silhouette for a set of compartments. dir 1 = nose up, -1 = nose down */
 export function hull(g, cells, paint, dir = 1) {
   const has = (r, c) => c >= 0 && c < 3 && r >= 0 && cells[r * 3 + c], rows = Math.ceil(cells.length / 3), dark = shade(paint, -.42), lite = shade(paint, .28), f = [];
@@ -71,19 +54,12 @@ export function hull(g, cells, paint, dir = 1) {
   each((r, c) => { if (!H(r, c + 1)) { rr(g, c + 1.01, r - .05, .09, 1.1, .04, dark); } if (!H(r, c - 1)) rr(g, c - .085, r - .02, .035, 1.04, .02, lite); });
   g.restore();
 }
-export function rooms(g, ship) {
-  ship.cells.forEach((c, i) => { if (!c) return; const x = i % 3, y = Math.floor(i / 3);
-    g.save(); g.translate(x + .04, y + .04); g.scale(.92, .92); rr(g, 0, 0, 1, 1, .07, INK); g.save(); rr(g, .02, .02, .96, .96, .055, FLOOR[c.m]); g.clip();
-    g.strokeStyle = '#1c18360d'; g.lineWidth = .012; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(k / 4, 0); g.lineTo(k / 4, 1); g.moveTo(0, k / 4); g.lineTo(1, k / 4); g.stroke(); }
-    R[c.m](g, c.lv); g.fillStyle = '#1c183614'; g.fillRect(0, .9, 1, .1); g.restore();
-    for (let k = 1; k < c.lv; k++) ci(g, .93 - (k - 1) * .075, .925, .025, '#f0b23e'); g.restore(); });
-  ship.cells.forEach((c, i) => { if (!c) return; const x = i % 3, y = Math.floor(i / 3), D1 = '#e9d6b0'; if (x < 2 && ship.cells[i + 1]) rr(g, x + .93, y + .43, .14, .2, .02, D1); if (ship.cells[i + 3]) rr(g, x + .4, y + .93, .2, .14, .02, D1); });
+export function rooms(g, cells) {
+  cells.forEach((c, i) => { if (!c) return; g.save(); g.translate(i % 3, Math.floor(i / 3)); room(g, c.p); g.restore(); });
 }
-export function foeRooms(g, cells) {
-  cells.forEach((c, i) => { if (!c) return; const x = i % 3, y = Math.floor(i / 3); g.save(); g.translate(x + .05, y + .05); g.scale(.9, .9); rr(g, 0, 0, 1, 1, .08, INK); rr(g, .025, .025, .95, .95, .06, FOE_ROOM[c.m]); g.translate(.5, .5); g.scale(.62, .62);
-    if (R[c.m]) { g.scale(1, -1); g.translate(-.5, -.42); R[c.m](g, 1); }
-    else if (c.m === 'engine') { for (const k of [-.28, .08]) { rr(g, k, -.4, .22, .75, .08, '#7c4a34'); rr(g, k + .04, -.3, .14, .2, .05, '#ffd27a'); } }
-    else if (c.m === 'core') { ci(g, 0, 0, .36, '#7c2f35'); ci(g, 0, 0, .24, '#ffd27a'); ci(g, 0, 0, .12, '#fff6df'); }
-    else if (c.m === 'pods') { for (const k of [-.24, .24]) { rr(g, k - .17, -.35, .34, .7, .17, '#5f7044'); ci(g, k, .1, .09, '#dfe7a8'); } }
-    g.restore(); });
-}
+const FOE = {
+  engine: ['#d9a26a', g => { for (const k of [.18, .54]) { rr(g, k, .14, .28, .72, .1, '#7c4a34'); rr(g, k + .06, .24, .16, .24, .06, '#ffd27a'); } }], core: ['#d97a6a', g => { ci(g, .5, .5, .34, '#7c2f35'); ci(g, .5, .5, .23, '#ffd27a'); ci(g, .5, .5, .11, '#fff6df'); }],
+  gun: ['#c9c3d6', g => { ci(g, .5, .42, .27, '#39335f'); for (const x of [.36, .54]) { rr(g, x, .42, .1, .5, .03, INK); rr(g, x, .82, .1, .1, .02, '#ef6a4f'); } }], lance: ['#c9c3d6', g => { ci(g, .5, .4, .3, '#39335f'); rr(g, .4, .36, .2, .58, .06, INK); rr(g, .45, .4, .1, .54, .04, '#ff9c86'); }],
+  dish: ['#b9d6b0', g => { g.fillStyle = '#39335f'; g.beginPath(); g.arc(.5, .4, .32, 0, Math.PI); g.fill(); g.lineWidth = .05; g.strokeStyle = '#4f9a62'; for (const r of [.12, .22]) { g.beginPath(); g.arc(.5, .52, r, .5, 2.64); g.stroke(); } ci(g, .5, .5, .06, '#8ee0a4'); }], shield: ['#8fa5dc', g => { P.shield(g); }],
+};
+export function foeRooms(g, cells) { cells.forEach((c, i) => { if (!c) return; g.save(); g.translate(i % 3 + .06, Math.floor(i / 3) + .06); g.scale(.88, .88); rr(g, 0, 0, 1, 1, .1, INK); rr(g, .03, .03, .94, .94, .08, FOE[c][0]); FOE[c][1](g); g.restore(); }); }
