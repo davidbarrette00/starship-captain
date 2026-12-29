@@ -1,6 +1,6 @@
 // Keeps the whole game on the phone. `npm run build` rewrites the version line,
 // which is what makes installed copies fetch an update.
-const VERSION = '95f862ec33';
+const VERSION = '02922612c0';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'fonts/gabarito.woff2',
   'js/main.js', 'js/data.js', 'js/engine.js', 'js/art.js', 'js/view.js', 'js/audio.js', 'js/update.js', 'js/version.js',
   'img/rooms.webp', 'img/turrets.webp', 'img/hull.webp', 'img/boom.webp', 'img/dock.webp', 'img/sky0.webp', 'img/sky1.webp', 'img/sky2.webp', 'img/sky3.webp', 'img/dust.webp', 'img/moss.webp', 'img/ice.webp', 'img/ember.webp', 'img/violet.webp', 'img/home.webp', 'img/station.webp', 'img/hulk.webp', 'img/gate.webp',
